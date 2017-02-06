@@ -8,7 +8,7 @@ struct A {
   int magic;  /*@ drop @*/
 };
 ```
-will generate
+will generate (in Cogent)
 ```
 data A = { U8 f1, X f2 }
 new_A : (World, U8, X) -> (World, Option A)
@@ -18,5 +18,23 @@ new_A (w,x,y) = let (w',ma) = alloc_A w
                   | None   -> (w',None)
 alloc_A : World -> (World, Option A)
 free_A: (World, A) -> World
+```
+and in C
+```
+A_c fromCogent_A ($ty:(A) arg) {
+  A_c a;
+  assert (arg.f1 < 256);
+  a.f1 = arg.f1;
+  a.f2 = arg.f2;
+  return a;
+}
+
+$ty:(A) toCogent_A (A_c arg) {
+  $ty:(A) a;
+  assert (arg.f1 < 256);
+  a.f1 = arg.f1;
+  a.f2 = arg.f2;
+  return a;
+}
 
 ```
