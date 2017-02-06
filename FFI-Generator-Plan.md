@@ -42,3 +42,9 @@ $ty:(A) toCogent_A (A_c arg) {
 ```
 
 Case 2. Abstract Cogent type vs. C type
+
+@zilinc thinks this feature is questionable. Think of the reasons that you want to use an abstract Cogent type instead of a concrete one:
+* a type which the user wants to have a customised mapping to C (e.g. CString, architecture dependent types);
+* a type which cannot be expressed in Cogent because of the linear type system. Say a record in which two fields point to the same location/region, which violates linearity.
+
+In the former case, the compiler won't have enough information on how to map, that's why it's customised. In the later case, having such access functions will lead to linearity violation, in the same way as you defined it in Cogent.
