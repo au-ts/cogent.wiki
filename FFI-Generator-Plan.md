@@ -43,7 +43,7 @@ $ty:(A) toCogent_A (A_c arg) {
 
 Case 2. Abstract Cogent type vs. C type
 
-@zilinc thinks this feature is questionable. Think of the reasons that you want to use an abstract Cogent type instead of a concrete one:
+[@zilinc](https://github.com/zilinc) thinks this feature is questionable. Think of the reasons that you want to use an abstract Cogent type instead of a concrete one:
 * a type which the user wants to have a customised mapping to C (e.g. CString, architecture dependent types);
 * a type which cannot be expressed in Cogent because of the linear type system. Say a record in which two fields point to the same location/region, which violates linearity.
 
