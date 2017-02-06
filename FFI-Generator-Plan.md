@@ -5,7 +5,7 @@ e.g.
 struct A { 
   u8 f1;  /*@ f1 < 256 @*/
   X_c f2;
-  int magic;  /*@ drop @*/
+  int magic;  /*@ drop; default (-1) @*/
 };
 ```
 will generate (in Cogent)
@@ -34,6 +34,7 @@ $ty:(A) toCogent_A (A_c arg) {
   assert (arg.f1 < 256);
   a.f1 = arg.f1;
   a.f2 = arg.f2;
+  a.f3 = -1;
   return a;
 }
 
