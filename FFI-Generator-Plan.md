@@ -38,4 +38,7 @@ $ty:(A) toCogent_A (A_c arg) {
   return a;
 }
 
+// also we might be able to generate C definitions for `alloc_A` and `free_A`.
 ```
+
+Case 2. Abstract Cogent type vs. C type
