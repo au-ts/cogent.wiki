@@ -41,6 +41,8 @@ $ty:(A) toCogent_A (A_c arg) {
 // also we might be able to generate C definitions for `alloc_A` and `free_A`.
 ```
 
+NOTE: Having annotations on C types in general is not a good idea, because many of these C types are from the kernel. Doing so will imply that we have to duplicate/change the kernel files or libraries.
+
 Case 2. Abstract Cogent type vs. C type
 
 [@zilinc](https://github.com/zilinc) thinks this feature is questionable. Think about the reasons why you'd want to use an abstract Cogent type instead of a concrete one:
