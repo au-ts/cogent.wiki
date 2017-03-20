@@ -1,1 +1,1 @@
-Welcome to the cogent wiki!
+Welcome to the Cogent wiki!
