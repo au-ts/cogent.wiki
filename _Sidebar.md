@@ -5,7 +5,7 @@
 Implementations
 * [[Filesystems]]
 
-[[Examples]]
+[[Using Cogent]]
 
 [[Getting Involved]]
 
