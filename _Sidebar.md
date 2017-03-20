@@ -6,8 +6,6 @@
 
 [[Getting Involved]]
 
-[[Work in Progress]]
-
 [[Examples]]
 
 [[FAQ]]
