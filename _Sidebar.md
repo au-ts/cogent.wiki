@@ -9,6 +9,9 @@ Implementations
 
 [[Getting Involved]]
 
+Proposals
+* [[Data Description Language]]
+
 [[FAQ]]
 
 [[Resources]]
