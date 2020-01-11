@@ -1,1 +1,1 @@
-For Cogent documentation, see cogent.readthedocs.org.
+For Cogent documentation, see [cogent.readthedocs.io](https://cogent.readthedocs.io/en/latest/).
