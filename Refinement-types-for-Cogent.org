@@ -1,0 +1,356 @@
+* Tests for Refinement Type in Cogent
+
+  Cogent information:
+  - branch: =wip-reftypes=
+  - commit: =8e43ce3666331980a116ce9842584dbb77a4a1f0= 
+      
+** integer underflow
+
+   We have an explicit integer overflow in this example.
+   It won't trigger any alerts:
+   
+   #+BEGIN_SRC cogent :tangle neg-int-overflow.cogent
+   type Ge255 = [x: U8 | x >= 255]
+
+   -- passed
+   -- should pass
+   foo : Ge255 -> U8
+   foo x = x + 255
+   #+END_SRC
+
+   However, the following code could be detected (because of incompatiable base types):
+   
+   #+BEGIN_SRC cogent :tangle pos-int-overflow.cogent
+   -- failed
+   -- should fail
+   foo : U8 -> U8
+   foo x = x + 256
+   #+END_SRC
+
+   This example will pass the compiler (unsafely) as well
+   due to lack of constant propagation:
+
+   #+BEGIN_SRC cogent :tangle neg-int-propagate.cogent
+   -- !!!! passed
+   -- should fail
+   foo : U8 -> U8
+   foo x = x + 255 + 1
+   #+END_SRC
+
+   *Question:*
+   - should we add default constraints for primitive type (e.g. =type U8 = [x: U8 | x < 256]=)?
+   - should the compiler support constant propagation?
+
+** minus underflow
+
+   The SMT solver convert =0 - 1= to =255= under /U8 bitvector/:
+
+   #+BEGIN_SRC cogent :tangle neg-minus-range.cogent
+   type Range = [x: U8 | x <= 10]
+
+   -- !!!! failed
+   -- exptected cogent behavior, but should we be allowing underflow
+   foo : U8 -> Range
+   foo x = 0 - 1 -- equals to 255
+   #+END_SRC
+
+   If we allow the 255 in valid range, the test could pass:
+
+   #+BEGIN_SRC cogent :tangle pos-minus-range.cogent
+   type Range = [x: U8 | x <= 10 || x == 255]
+
+   -- !!!! failed
+   -- SMT solver phase failed; it should pass if x == 255
+   -- do we want to have underflow now that we have refinement types?
+   -- should we disallow underflow by default?
+   -- or only when the refinement type explicitly gives a range?
+   foo : U8 -> Range
+   foo x = 0 - 1
+   #+END_SRC
+
+   When only the primitive type is used, the test could pass:
+
+   #+BEGIN_SRC cogent :tangle prim-minus.cogent
+   -- passed
+   -- should pass
+   bar : U8 -> U8
+   bar x = 0 - 1
+   #+END_SRC
+
+** add within if range
+
+   The following example works.
+   We will see examples later where if branching does not work:
+   
+   #+BEGIN_SRC cogent :tangle if-else-range.cogent
+   -- passed
+   -- should pass
+   type Lt3 = [x: U8 | x < 3]
+
+   foo : Lt3 -> Lt3
+   foo x = if x < 3 then x + 1 else x * 1
+   #+END_SRC
+
+** casting
+
+   Let's first try a simple example (type cast on primitive type):
+   
+   #+BEGIN_SRC cogent :tangle simp-cast.cogent
+   -- passed
+   -- should pass
+   foo : (U32, U8) -> U32
+   foo (x, y) = x + upcast y
+   #+END_SRC
+
+   But the casting of refinement type does not work:
+   
+   #+BEGIN_SRC cogent :tangle num-in-bound.cogent
+   type U32_Lt3 = [x: U32 | x < 3]
+   type U8_Lt3 = [x: U8 | x < 3]
+   type U32_Lt5 = [x: U32 | x < 5 ]
+
+   -- !!!! failed
+   -- should pass (safe upcast)
+   foo1 : (U32_Lt3, U8_Lt3) -> U32_Lt5
+   foo1 (x, y) = let (z : U32_Lt3) = upcast y in z + x
+   #+END_SRC
+
+** array size restriction through if
+
+   The follwing code fails although it should pass.
+   Maybe due to type normalization.
+   
+   #+BEGIN_SRC cogent :tangle fetch-array-by-num.cogent
+   -- !!!! failed
+   -- should pass
+   -- the if branching is not added to SMT solver
+   bar : U32 -> U32
+   bar x = if x < 3   
+           then [1,2,3,4] @ x
+           else 0
+   #+END_SRC
+
+   But if we use refinement type to limit the array index, it will work:
+   
+   #+BEGIN_SRC cogent :tangle fetch-array-by-ref.cogent
+   type Lt3 = [x: U32 | x < 3]
+
+   -- passed
+   -- should pass
+   foo : Lt3 -> U32
+   foo x = [1,2,3,4] @ x
+   #+END_SRC
+
+   Neither this (with =let=) because it won't apply if constraints.
+
+   #+BEGIN_SRC cogent :tangle let-after-if.cogent
+   -- !!!! failed
+   -- should pass
+   bar : U32 -> U32
+   bar x = if x < 3 then let y = x in [1,2,3,4] @ y else 0
+   #+END_SRC
+
+   But it works when the targeting output is refinement type.
+
+   #+BEGIN_SRC cogent :tangle let-after-if-with-rt.cogent
+   type Lt4 = [x: U32 | x < 4]
+
+   -- passed
+   -- should pass
+   bar : U32 -> Lt4
+   bar x = if x < 3 then x + 1 else 0
+   #+END_SRC
+
+** if contradiction
+
+   We could add a contradition on refinement type and if branching,
+   the compiler will pass the test:
+
+   #+BEGIN_SRC cogent :tangle if-contradition.cogent
+   type Lt3 = [x: U32 | x < 3]
+
+   -- !!!! passed
+   -- should we allow the contradition?
+   foo : Lt3 -> Lt3
+   foo x = if x > 100 then x else x
+   #+END_SRC
+
+** excluded middle
+
+   Exclude middle by if branch is not working yet.
+     
+   #+BEGIN_SRC cogent :tangle exclude-mid-if.cogent
+   type T = [v: Bool | v == True]
+
+   -- !!!! failed
+   -- should pass
+   foo : Bool -> T
+   foo x = let y = (x || (not x)) in y
+   #+END_SRC
+
+   But it looks rather an issue for the boolean solver,
+   the current checker even failed in this example:
+   
+   #+BEGIN_SRC cogent :tangle ret-true.cogent
+   type T = [v: Bool | v == True]
+
+   -- !!!! failed
+   -- should pass
+   foo : T -> T
+   foo x = True
+   #+END_SRC
+
+   But it does pass when return type is refinement type:
+
+   #+BEGIN_SRC cogent :tangle ret-self-bool.cogent
+   type T = [v: Bool | v == True]
+
+   -- passed
+   -- should pass
+   foo : T -> T
+   foo x = x
+   #+END_SRC
+
+   The refinement type level exclude middle works:
+   
+   #+BEGIN_SRC cogent :tangle exclude-mid-type.cogent
+   type T = [v: Bool | v || not(v)]
+
+   -- passed
+   -- should pass
+   foo : Bool -> T
+   foo x = x   
+   #+END_SRC
+
+
+** mod operator
+
+   Mod operator is not supported yet.
+
+   #+BEGIN_SRC cogent :tangle simple-mod.cogent
+   type N0 = [x: U32 | x > 0]
+   type Lt3 = [x: U32 | x < 3]
+
+   -- !!!! failed
+   -- should pass (after implementation)
+   bar : N0 -> Lt3
+   bar x = x % 3
+   #+END_SRC
+
+   But we can use alternative implementation by =div=.
+   
+   #+BEGIN_SRC cogent :tangle mod-by-div.cogent
+   type N0 = [x: U32 | x > 0]
+   type Lt3 = [x: U32 | x < 3]
+
+   -- passed
+   -- should pass
+   mymod : N0 -> Lt3
+   mymod x = let y = x / 3
+             and z = x - (y * 3)
+              in z
+   #+END_SRC
+
+** record field initialization
+
+   Non-exhaustive pattern in cogent internal.
+   Maybe due to type normalization.
+   
+   #+BEGIN_SRC cogent :tangle dependent-fields.cogent
+   type R = { f1 : U8, f2 : U8 }
+   type RR = [v : R | v.f1 < 10]
+
+   -- !!!! failed
+   -- should pass
+   foo : RR -> RR
+   foo (r {f1, f2}) = r {f1, f2}
+   #+END_SRC
+
+** temporary value refinement
+
+   In the following case, the compilation will fail as expected.
+  
+   #+BEGIN_SRC cogent :tangle fun-sum.cogent
+   f1: U8 -> [v: U8 | v < 10]
+   f2: U8 -> [v: U8 | v < 2]
+
+   -- failed
+   -- should fail
+   bar : U8 -> [v: U8 | v > 100]
+   bar x = let y = f1 x and z = f2 x in y + z
+   #+END_SRC
+
+   However, if we don't use any temporary variable to store the result,
+   the SMT solving phase will fail.
+   
+   #+BEGIN_SRC cogent :tangle fun-sum-tmp.cogent
+   f1: U8 -> [v: U8 | v < 10]
+   f1 x = 1
+
+   f2: U8 -> [v: U8 | v < 2]
+   f2 x = 1
+
+   -- !!!! failed
+   -- this example failed at SMT solver but not type checker
+   bar : U8 -> [v: U8 | v > 100]
+   bar x = let y = f1 x in (f2 x) + y
+   #+END_SRC
+
+** large array
+
+   The max range of *unsigned 32* is /4,294,967,295/, (array size should +1)
+   thefore a U32 could fetch array with this size without limitation.
+   
+   #+BEGIN_SRC cogent :tangle u32-large-array.cogent
+   -- !!!! failed
+   -- should pass
+   foo : (U8[4294967296]!, U32) -> U8
+   foo (x, y) = x @ y
+   #+END_SRC
+
+   If we set refinement range equal to /4,294,967,296/,
+   it could infer the number to be U64.
+   
+   #+BEGIN_SRC cogent :tangle refine-u32-large-arr.cogent
+   -- failed
+   -- should fail (4294967296 is U64, different in base type)
+   type R32 = [v: U64 | v <= 4294967296]
+   #+END_SRC
+
+   We cannot retrieve array by index in unsigned 64.
+   
+   #+BEGIN_SRC cogent :tangle access-large-arr.cogent
+   type R64 = [v: U64 | v < 4294967296]
+
+   -- !!!! failed
+   -- should pass
+   foo : (U8[4294967296] !, R64) -> U8
+   foo (x, y) = x @ y
+   #+END_SRC
+
+   Unless we explicitly specify the range of refinement type,
+   the checker cannot infer the range of U32.
+
+** dependent record field
+
+   Not sopported yet.
+   
+   #+BEGIN_SRC cogent :tangle failed-dep-field.cogent
+   type R = { f1 : U8, f2 : U8 }
+   type RR = [v : R | v.f1 < v.f2]
+
+   -- !!!! passed
+   -- should fail
+   foo : RR -> RR
+   foo (r {f1, f2}) = let x = r {f1 = f2} in x {f2 = f2}
+   #+END_SRC
+
+   #+BEGIN_SRC cogent :tangle neg-dep-field.cogent
+   type R = { f1 : U8, f2 : U8 }
+   type RR = [v : R | v.f1 < v.f2]
+
+   -- !!!! passed
+   -- should fail
+   foo : RR -> RR
+   foo (r {f1}) = r {f1 = 100}
+   #+END_SRC
