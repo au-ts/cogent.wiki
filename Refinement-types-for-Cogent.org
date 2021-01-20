@@ -60,20 +60,6 @@
    bar x = 0 - 1
    #+END_SRC
 
-** add within if range
-
-   The following example works.
-   We will see examples later where if branching does not work:
-   
-   #+BEGIN_SRC cogent :tangle if-else-range.cogent
-   -- passed
-   -- should pass
-   type Lt3 = [x: U8 | x < 3]
-
-   foo : Lt3 -> Lt3
-   foo x = if x < 3 then x + 1 else x * 1
-   #+END_SRC
-
 ** casting
 
    Let's first try a simple example (type cast on primitive type):
