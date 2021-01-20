@@ -3,43 +3,29 @@
   Cogent information:
   - branch: =wip-reftypes=
   - commit: =8e43ce3666331980a116ce9842584dbb77a4a1f0= 
-      
-** integer underflow
+ 
 
-   We have an explicit integer overflow in this example.
-   It won't trigger any alerts:
-   
-   #+BEGIN_SRC cogent :tangle neg-int-overflow.cogent
-   type Ge255 = [x: U8 | x >= 255]
-
-   -- passed
-   -- should pass
-   foo : Ge255 -> U8
-   foo x = x + 255
-   #+END_SRC
-
-   However, the following code could be detected (because of incompatiable base types):
+   NOTE: the following two programs are very different.
+   The first one ends up with an addition with incompatible unsigned int types,
+   whereas the latter one is valid.
+   (This has nothing to do with ref.types though.)
    
    #+BEGIN_SRC cogent :tangle pos-int-overflow.cogent
-   -- failed
    -- should fail
    foo : U8 -> U8
    foo x = x + 256
    #+END_SRC
 
-   This example will pass the compiler (unsafely) as well
-   due to lack of constant propagation:
-
    #+BEGIN_SRC cogent :tangle neg-int-propagate.cogent
-   -- !!!! passed
-   -- should fail
+   -- should pass
    foo : U8 -> U8
    foo x = x + 255 + 1
    #+END_SRC
 
-   *Question:*
-   - should we add default constraints for primitive type (e.g. =type U8 = [x: U8 | x < 256]=)?
-   - should the compiler support constant propagation?
+   As unsigned int under/over-flow is very widely used, well-behaved, well-understood among researshers
+   and engineers, and formally specified, there's no reason we reject under/over-flow. However,
+   whenever desired, the user can use refinement types to check that it doesn't happen, just as we all
+   learn in first-year computing courses, that the result of an addition is larger than either argument.
 
 ** minus underflow
 
@@ -100,19 +86,6 @@
    -- should pass
    foo : (U32, U8) -> U32
    foo (x, y) = x + upcast y
-   #+END_SRC
-
-   But the casting of refinement type does not work:
-   
-   #+BEGIN_SRC cogent :tangle num-in-bound.cogent
-   type U32_Lt3 = [x: U32 | x < 3]
-   type U8_Lt3 = [x: U8 | x < 3]
-   type U32_Lt5 = [x: U32 | x < 5 ]
-
-   -- !!!! failed
-   -- should pass (safe upcast)
-   foo1 : (U32_Lt3, U8_Lt3) -> U32_Lt5
-   foo1 (x, y) = let (z : U32_Lt3) = upcast y in z + x
    #+END_SRC
 
 ** array size restriction through if
