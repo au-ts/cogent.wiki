@@ -5,7 +5,7 @@
   - commit: =8e43ce3666331980a116ce9842584dbb77a4a1f0= 
  
 
-   NOTE: the following two programs are very different.
+   *NOTE:* the following two programs are very different.
    The first one ends up with an addition with incompatible unsigned int types,
    whereas the latter one is valid.
    (This has nothing to do with ref.types though.)
@@ -22,10 +22,7 @@
    foo x = x + 255 + 1
    #+END_SRC
 
-   As unsigned int under/over-flow is very widely used, well-behaved, well-understood among researshers
-   and engineers, and formally specified, there's no reason we reject under/over-flow. However,
-   whenever desired, the user can use refinement types to check that it doesn't happen, just as we all
-   learn in first-year computing courses, that the result of an addition is larger than either argument.
+/As unsigned int under/over-flow is very widely used, well-behaved, well-understood among researchers and programmers, and formally specified, there's no reason we reject under/over-flow. However, whenever desired, the user can use refinement types to check that it doesn't happen, just as we all learn in first-year computing courses, that the result of an addition is larger than either argument./
 
 ** minus underflow
 
