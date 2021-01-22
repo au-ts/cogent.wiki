@@ -88,6 +88,7 @@
 ** excluded middle
 
    Exclude middle by if branch is not working yet.
+   *It's all because Boolean operators and literals haven't been implemented.*
      
    #+BEGIN_SRC cogent :tangle exclude-mid-if.cogent
    type T = [v: Bool | v == True]
