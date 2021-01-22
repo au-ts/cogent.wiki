@@ -133,33 +133,6 @@
    #+END_SRC
 
 
-** mod operator
-
-   Mod operator is not supported yet.
-
-   #+BEGIN_SRC cogent :tangle simple-mod.cogent
-   type N0 = [x: U32 | x > 0]
-   type Lt3 = [x: U32 | x < 3]
-
-   -- !!!! failed
-   -- should pass (after implementation)
-   bar : N0 -> Lt3
-   bar x = x % 3
-   #+END_SRC
-
-   But we can use alternative implementation by =div=.
-   
-   #+BEGIN_SRC cogent :tangle mod-by-div.cogent
-   type N0 = [x: U32 | x > 0]
-   type Lt3 = [x: U32 | x < 3]
-
-   -- passed
-   -- should pass
-   mymod : N0 -> Lt3
-   mymod x = let y = x / 3
-             and z = x - (y * 3)
-              in z
-   #+END_SRC
 
 ** record field initialization
 
