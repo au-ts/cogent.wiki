@@ -25,17 +25,6 @@
 /As unsigned int under/over-flow is very widely used, well-behaved, well-understood among researchers and programmers, and formally specified, there's no reason we reject under/over-flow. However, whenever desired, the user can use refinement types to check that it doesn't happen, just as we all learn in first-year computing courses, that the result of an addition is larger than either argument./
 
 
-** casting
-
-   Let's first try a simple example (type cast on primitive type):
-   
-   #+BEGIN_SRC cogent :tangle simp-cast.cogent
-   -- passed
-   -- should pass
-   foo : (U32, U8) -> U32
-   foo (x, y) = x + upcast y
-   #+END_SRC
-
 ** array size restriction through if
 
    The follwing code fails although it should pass.
