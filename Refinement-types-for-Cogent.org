@@ -24,41 +24,6 @@
 
 /As unsigned int under/over-flow is very widely used, well-behaved, well-understood among researchers and programmers, and formally specified, there's no reason we reject under/over-flow. However, whenever desired, the user can use refinement types to check that it doesn't happen, just as we all learn in first-year computing courses, that the result of an addition is larger than either argument./
 
-** minus underflow
-
-   The SMT solver convert =0 - 1= to =255= under /U8 bitvector/:
-
-   #+BEGIN_SRC cogent :tangle neg-minus-range.cogent
-   type Range = [x: U8 | x <= 10]
-
-   -- !!!! failed
-   -- exptected cogent behavior, but should we be allowing underflow
-   foo : U8 -> Range
-   foo x = 0 - 1 -- equals to 255
-   #+END_SRC
-
-   If we allow the 255 in valid range, the test could pass:
-
-   #+BEGIN_SRC cogent :tangle pos-minus-range.cogent
-   type Range = [x: U8 | x <= 10 || x == 255]
-
-   -- !!!! failed
-   -- SMT solver phase failed; it should pass if x == 255
-   -- do we want to have underflow now that we have refinement types?
-   -- should we disallow underflow by default?
-   -- or only when the refinement type explicitly gives a range?
-   foo : U8 -> Range
-   foo x = 0 - 1
-   #+END_SRC
-
-   When only the primitive type is used, the test could pass:
-
-   #+BEGIN_SRC cogent :tangle prim-minus.cogent
-   -- passed
-   -- should pass
-   bar : U8 -> U8
-   bar x = 0 - 1
-   #+END_SRC
 
 ** casting
 
