@@ -82,55 +82,6 @@
    foo x = if x >= 3 then False else x
    #+END_SRC
 
-** excluded middle
-
-   Exclude middle by if branch is not working yet.
-   *It's all because Boolean operators and literals haven't been implemented.*
-     
-   #+BEGIN_SRC cogent :tangle exclude-mid-if.cogent
-   type T = [v: Bool | v == True]
-
-   -- !!!! failed
-   -- should pass
-   foo : Bool -> T
-   foo x = let y = (x || (not x)) in y
-   #+END_SRC
-
-   But it looks rather an issue for the boolean solver,
-   the current checker even failed in this example:
-   
-   #+BEGIN_SRC cogent :tangle ret-true.cogent
-   type T = [v: Bool | v == True]
-
-   -- !!!! failed
-   -- should pass
-   foo : T -> T
-   foo x = True
-   #+END_SRC
-
-   But it does pass when return type is refinement type:
-
-   #+BEGIN_SRC cogent :tangle ret-self-bool.cogent
-   type T = [v: Bool | v == True]
-
-   -- passed
-   -- should pass
-   foo : T -> T
-   foo x = x
-   #+END_SRC
-
-   The refinement type level exclude middle works:
-   
-   #+BEGIN_SRC cogent :tangle exclude-mid-type.cogent
-   type T = [v: Bool | v || not(v)]
-
-   -- passed
-   -- should pass
-   foo : Bool -> T
-   foo x = x   
-   #+END_SRC
-
-
 
 ** record field initialization
 
