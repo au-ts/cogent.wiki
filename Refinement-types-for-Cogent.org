@@ -71,18 +71,15 @@
    bar x = if x < 3 then x + 1 else 0
    #+END_SRC
 
-** if contradiction
+** dead code well-typedness
 
-   We could add a contradition on refinement type and if branching,
-   the compiler will pass the test:
+   We require that even in unreachable branches, they are well-typed.
 
-   #+BEGIN_SRC cogent :tangle if-contradition.cogent
+   #+BEGIN_SRC cogent :tangle fail_if-deadcode-illtype.cogent
    type Lt3 = [x: U32 | x < 3]
 
-   -- !!!! passed
-   -- should we allow the contradition?
-   foo : Lt3 -> Lt3
-   foo x = if x > 100 then x else x
+   foo : Lt3 -> U8
+   foo x = if x >= 3 then False else x
    #+END_SRC
 
 ** excluded middle
